@@ -269,7 +269,7 @@
     {
       "id": "sky-weather",
       "name": "Sky Weather",
-      "description": "A weather display that follows the sky. The backdrop is coloured by the real sun (night, dawn, blue day, golden hour, dusk), the sun and Moon ride their arcs, the Moon shows its true phase and tilt for your location, and clouds, rain, snow, fog and lightning come from the current conditions. Pages for sunrise / sunset, the Moon, hourly and daily forecasts and details, an animated precipitation radar, plus a page for every active National Weather Service alert. Reads everything from Home Assistant.",
+      "description": "A weather display that follows the real sky: sun/Moon position, true Moon phase, weather-driven clouds/rain/snow/fog/lightning, hourly/daily forecasts, NWS alerts. Works with Home Assistant or fully standalone (Open-Meteo, no setup required).",
       "author": "ant456",
       "category": "weather",
       "tags": [
@@ -290,7 +290,7 @@
       "last_updated": "2026-10-29",
       "verified": true,
       "screenshot": "",
-      "latest_version": "1.1.0",
+      "latest_version": "1.2.0",
       "ledmatrix_min_version": "2.0.0",
       "commit": "0785d14bd68313c7804c4dcb0f476a5ef1e99b21"
     },

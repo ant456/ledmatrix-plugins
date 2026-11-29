@@ -6,8 +6,12 @@ dusk), the sun and Moon ride their arcs, the Moon shows its true phase and tilt 
 snow / fog / lightning come from the current conditions. Pages: now, sun, moon, hourly, daily, details, and an alert
 page for every active National Weather Service alert.
 
-Everything comes from Home Assistant (weather entity + forecast service + NWS alerts sensor + HA's own location),
-so there are no extra API keys. A background thread polls; display() only draws from memory.
+With a Home Assistant ha_token configured: weather entity + forecast service + NWS alerts sensor + HA's own
+location, no extra API keys. Without one (the expected setup for a gift device that will never have HA): the same
+data from Open-Meteo + api.weather.gov instead (sky_standalone.py), with latitude/longitude from config or, failing
+that, best-effort IP geolocation -- still no extra API keys, no setup required. Either way sun/Moon position and
+sunrise/sunset are computed locally (sky_astro.py), not from HA. A background thread polls; display() only draws
+from memory.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from src.plugin_system.base_plugin import BasePlugin
 import sky_astro as astro
 import sky_data as data
 import sky_render as render
+import sky_standalone as standalone
 
 MODE = "sky_weather"
 UTC = timezone.utc
@@ -162,9 +167,22 @@ class SkyWeatherPlugin(BasePlugin):
         while not self._stop.is_set():
             now = time.time()
             try:
-                if not self._place:
-                    self._place = data.fetch_place(self.ha_url, self.ha_token)
-                state = data.fetch_state(self.ha_url, self.ha_token, self.entities)
+                if self.ha_token:
+                    if not self._place:
+                        self._place = data.fetch_place(self.ha_url, self.ha_token)
+                    state = data.fetch_state(self.ha_url, self.ha_token, self.entities)
+                else:
+                    # Standalone mode (no Home Assistant): a gift device at
+                    # someone else's house will never have HA configured.
+                    # Same data shapes either way -- see sky_standalone.py.
+                    if self._cfg_lat is None and self._cfg_lon is None and not self._place:
+                        located = standalone.geolocate_by_ip()
+                        if located:
+                            lat, lon, tz = located
+                            self._place = {"lat": lat, "lon": lon, "tz": tz}
+                    if self.lat is None or self.lon is None:
+                        raise RuntimeError("no location: set latitude/longitude, or IP geolocation failed")
+                    state = standalone.fetch_state(self.lat, self.lon)
                 self._apply_state(state, now)
                 self._error = None
                 if self.lat is not None and self.lon is not None and now - self._info_ts > 240:
@@ -173,7 +191,10 @@ class SkyWeatherPlugin(BasePlugin):
                     ok = True
                     for kind, attr in (("hourly", "_hourly"), ("daily", "_daily")):
                         try:
-                            items = data.fetch_forecast(self.ha_url, self.ha_token, self.entities["weather_entity"], kind)
+                            if self.ha_token:
+                                items = data.fetch_forecast(self.ha_url, self.ha_token, self.entities["weather_entity"], kind)
+                            else:
+                                items = standalone.fetch_forecast(self.lat, self.lon, kind)
                             if items:
                                 setattr(self, attr, items)
                         except Exception as exc:  # noqa: BLE001 - one forecast failing keeps the other and the last values
@@ -182,7 +203,7 @@ class SkyWeatherPlugin(BasePlugin):
                     last_forecast = now if ok else now - self.forecast_poll + 60.0
             except Exception as exc:  # noqa: BLE001 - keep polling; the last values stay on screen
                 self._error = "%s: %s" % (type(exc).__name__, str(exc)[:80])
-                self.logger.warning("HA poll failed (%s)", self._error)
+                self.logger.warning("weather poll failed (%s)", self._error)
             self._stop.wait(self.poll)
 
     # ── radar (own thread: tile downloads can take a while and must never stall the weather poll) ──
@@ -412,9 +433,9 @@ class SkyWeatherPlugin(BasePlugin):
         return self.page_seconds * len(others) + radar + self.alert_seconds * n_alerts
 
     def validate_config(self) -> bool:
-        if not self.ha_token:
-            self.logger.error("ha_token is required")
-            return False
+        # ha_token is optional: without one, _loop() uses sky_standalone.py
+        # instead (Open-Meteo + api.weather.gov, no Home Assistant needed --
+        # the expected setup for a gift device at someone else's house).
         return True
 
     def cleanup(self) -> None:
