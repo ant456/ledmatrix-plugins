@@ -1,6 +1,8 @@
 # LEDMatrix arcade plugins
 
-Twelve plugins for a 128x32 RGB [LEDMatrix](https://github.com/ChuckBuilds/LEDMatrix) panel, all drawn in the same arcade style: big pixel type, status gradients, bursts and confetti. Each folder is a self-contained plugin. Copy it to `~/LEDMatrix/plugin-repos/<name>`, add its block to `config/config.json`, and restart.
+Thirteen plugins for a 128x32 RGB [LEDMatrix](https://github.com/ChuckBuilds/LEDMatrix) panel, all drawn in the same arcade style: big pixel type, status gradients, bursts and confetti. Each folder is a self-contained plugin.
+
+**Install from the Plugin Store** (recommended): in the LEDMatrix web UI, Plugin Manager → Plugin Store → add this repo's URL (`https://github.com/ant456/ledmatrix-plugins`) as a registry/monorepo source — `plugins.json` at the repo root lists all of them. Or install manually: copy a plugin's folder to `~/LEDMatrix/plugin-repos/<name>`, add its block to `config/config.json`, and restart.
 
 Every screenshot below is a real frame from the plugin's own renderer.
 
