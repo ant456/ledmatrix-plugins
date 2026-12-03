@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "Remote Link Plugin Configuration",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Enable Remote Link"
+    },
+    "public_url": {
+      "type": "string",
+      "default": "",
+      "description": "This device's own remote settings URL (e.g. https://xfqrdy.example.com/). Leave blank to disable -- there is nothing to show without it."
+    },
+    "code": {
+      "type": "string",
+      "default": "",
+      "description": "Short text shown under the QR code as a fallback. Leave blank to use public_url's own subdomain."
+    },
+    "label": {
+      "type": "string",
+      "default": "SCAN FOR SETTINGS",
+      "description": "Header line above the code"
+    },
+    "accent_color": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0, "maximum": 255 },
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [80, 170, 255],
+      "description": "Accent colour [r, g, b] for the border, header and code"
+    },
+    "display_duration": {
+      "type": "number",
+      "default": 12,
+      "minimum": 3,
+      "maximum": 120,
+      "description": "Seconds per turn on the panel"
+    }
+  },
+  "additionalProperties": false
+}

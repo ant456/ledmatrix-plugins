@@ -1,0 +1,34 @@
+{
+  "id": "remote-link",
+  "name": "Remote Link",
+  "version": "1.0.0",
+  "description": "Shows a QR code and short code for this display's own remote settings page, so anyone standing in front of it can scan it with a phone and open it -- no card to print, no address to type.",
+  "author": "ant456",
+  "entry_point": "manager.py",
+  "class_name": "RemoteLinkPlugin",
+  "category": "custom",
+  "tags": ["custom", "utility", "qr"],
+  "icon": "fas fa-qrcode",
+  "display_modes": ["remote_link"],
+  "update_interval": 60,
+  "default_duration": 12,
+  "config_schema": "config_schema.json",
+  "requirements_file": "requirements.txt",
+  "compatible_versions": [">=3.0.0"],
+  "versions": [
+    {
+      "version": "1.0.0",
+      "released": "2026-12-03",
+      "ledmatrix_min_version": "3.0.0",
+      "notes": "First release: QR code + short code pointing at this device's own remote settings URL, with a soft pulsing accent border."
+    }
+  ],
+  "requires": {
+    "python": ">=3.9",
+    "display_size": {
+      "min_width": 64,
+      "min_height": 32
+    }
+  },
+  "license": "MIT"
+}
