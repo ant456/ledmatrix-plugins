@@ -1,7 +1,7 @@
 {
   "id": "news-arcade",
   "name": "News Arcade",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "RSS headlines in the NBA / NFL / NHL Live arcade style, as a continuous ticker: every story scrolls right to left on one strip (round-robin across feeds, so nothing is cut off and several stories are always on the way), a logo tile that follows the story at the edge, and a BREAKING burst when a feed publishes a new top story. A failing feed keeps its last headlines. Set layout to cards for the older one-story-at-a-time screens. Replaces the news ticker.",
   "author": "ant456",
   "entry_point": "manager.py",
@@ -25,6 +25,12 @@
     ">=3.0.0"
   ],
   "versions": [
+    {
+      "version": "1.3.0",
+      "released": "2026-12-02",
+      "ledmatrix_min_version": "3.0.0",
+      "notes": "title_font now also accepts any of the other bundled BDF pixel fonts (was hardcoded to just 6 of the ~30 shipped), plus Orbitron, a real TrueType face -- bdf_face.py gained a TtfFace class presenting the same width()/height/mask() interface as BdfFace, so a TrueType font can be passed anywhere the arcade renderer expects a bitmap face. Orbitron.ttf lives in the shared assets/fonts/ (OFL license, same file already bundled for Lumen Clock)."
+    },
     {
       "version": "1.2.0",
       "released": "2026-12-02",

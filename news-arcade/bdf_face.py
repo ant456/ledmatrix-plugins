@@ -12,9 +12,15 @@ import os
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 _FACES: Dict[Tuple[str, Tuple[str, ...]], Optional["BdfFace"]] = {}
+
+#: Point size TrueType faces render at -- chosen to land in the same height
+#: range as the BDF options already offered (9x15B is 15px tall), since this
+#: is only used for title_font and TTF's "size" is a nominal em size, not a
+#: literal pixel cap height.
+_TTF_SIZE = 16
 
 
 class BdfFace:
@@ -105,21 +111,64 @@ class BdfFace:
         return mask.crop((0, 0, max(1, self.width(text)), self._mask_h))
 
 
+class TtfFace(BdfFace):
+    """A TrueType face presenting BdfFace's own width()/height/mask() interface, so it can be passed
+    anywhere a BdfFace is (``newsarc_font.py`` only ever checks ``isinstance(x, BdfFace)``). Deliberately
+    does not call BdfFace.__init__ -- that parses BDF file format, which is irrelevant here."""
+
+    def __init__(self, path: str, size: int = _TTF_SIZE):  # noqa: super().__init__ intentionally skipped
+        self._font = ImageFont.truetype(path, size)
+        # Cap height from a representative capital + descender, the same convention BdfFace's own
+        # "H"-based height derivation follows (what layout cares about, not the font's full em box).
+        bbox = self._font.getbbox("Hgy")
+        self._top = bbox[1]
+        self.height = max(1, bbox[3] - bbox[1])
+        self.name = os.path.splitext(os.path.basename(path))[0]
+
+    def width(self, text: str) -> int:
+        if not text:
+            return 0
+        bbox = self._font.getbbox(text)
+        return max(0, bbox[2] - bbox[0])
+
+    def mask(self, text: str) -> Image.Image:
+        if not text:
+            return Image.new("L", (1, self.height), 0)
+        bbox = self._font.getbbox(text)
+        w = max(1, bbox[2] - bbox[0])
+        mask = Image.new("L", (w, self.height), 0)
+        ImageDraw.Draw(mask).text((-bbox[0], -self._top), text, fill=255, font=self._font)
+        return mask
+
+
 def load(name: str, extra_dirs: Iterable[str] = ()) -> Optional[BdfFace]:
-    """The face ``name`` (e.g. ``"6x10"``), or None if its .bdf file is not found."""
+    """The face ``name`` (e.g. ``"6x10"`` or, for a TrueType face, ``"Orbitron"``), or None if no matching
+    .bdf/.ttf/.otf file is found."""
     dirs = tuple(str(d) for d in extra_dirs)
     key = (name, dirs)
     if key in _FACES:
         return _FACES[key]
-    candidates = [Path(d) / (name + ".bdf") for d in dirs]
-    candidates.append(Path(os.environ.get("ARCADE_FONT_DIR", "")) / (name + ".bdf"))
+    search_dirs = list(dirs) + [os.environ.get("ARCADE_FONT_DIR", "")]
     face = None
-    for path in candidates:
+    for d in search_dirs:
+        path = Path(d) / (name + ".bdf")
         if path.is_file():
             try:
                 face = BdfFace(str(path))
                 break
             except Exception:
                 continue
+    if face is None:
+        for d in search_dirs:
+            for ext in (".ttf", ".otf"):
+                path = Path(d) / (name + ext)
+                if path.is_file():
+                    try:
+                        face = TtfFace(str(path))
+                        break
+                    except Exception:
+                        continue
+            if face is not None:
+                break
     _FACES[key] = face
     return face
