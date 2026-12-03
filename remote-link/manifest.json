@@ -1,7 +1,7 @@
 {
   "id": "remote-link",
   "name": "Remote Link",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shows a QR code and short code for this display's own remote settings page, so anyone standing in front of it can scan it with a phone and open it -- no card to print, no address to type.",
   "author": "ant456",
   "entry_point": "manager.py",
@@ -16,6 +16,12 @@
   "requirements_file": "requirements.txt",
   "compatible_versions": [">=3.0.0"],
   "versions": [
+    {
+      "version": "1.1.0",
+      "released": "2026-12-03",
+      "ledmatrix_min_version": "3.0.0",
+      "notes": "Text is now drawn with the project's own BDF pixel fonts instead of antialiased TrueType -- the TrueType render looked fine in a desktop preview but turned to mush on the real panel. Also fixes the font-directory lookup, which silently found nothing (so no text at all) when installed one level deeper via the Plugin Store, under instances/<device_id>/plugin-repos/."
+    },
     {
       "version": "1.0.0",
       "released": "2026-12-03",
