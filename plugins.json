@@ -21,9 +21,9 @@
       "last_updated": "2026-12-03",
       "verified": true,
       "screenshot": "",
-      "latest_version": "1.0.0",
+      "latest_version": "1.1.0",
       "ledmatrix_min_version": "3.0.0",
-      "commit": "50f9969197e828b00de9cc936e06858f534e8a2e"
+      "commit": "b60ff7bc2eda67ab2e13c43dc9e2e7409e04ce5b"
     },
     {
       "id": "govee-lights",
