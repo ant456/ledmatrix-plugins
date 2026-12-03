@@ -2,54 +2,68 @@
 
 Shows a QR code (plus a short text fallback) pointing at this device's own
 remote settings page, so whoever is standing in front of the panel can scan
-it with a phone and open it -- the same "the panel itself tells you how to
-connect" idea already used for Wi-Fi setup on the ESP32 side, just for the
-ongoing remote-settings link instead of the one-time pairing step.
+it with a phone and open it -- the same "the panel tells you how to
+connect" idea already used for ESP32 Wi-Fi provisioning, applied to the
+ongoing remote-access link instead of the one-time pairing step.
+
+Text is drawn with the project's own BDF pixel fonts (via
+``src.common.bdf_font``), not antialiased TrueType: a few bundled TrueType
+faces exist for larger headline-style text, but antialiasing's soft grey
+edges turn to mush at the tiny sizes this tile needs, where other plugins
+already lean on crisp, pixel-aligned BDF strikes instead.
 """
 
 import logging
 import math
 import time
-from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
 
 import qrcode
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
+from src.common.bdf_font import draw_bdf_text, load_bdf_face
+from src.common.font_layout import resolve_asset_path
 from src.plugin_system.base_plugin import BasePlugin
 
 logger = logging.getLogger(__name__)
 
-_FONT_DIR = Path(__file__).resolve().parent.parent.parent / "assets" / "fonts" / "linux-compat"
+#: (filename, pixel size) ladders, largest/widest first -- the first one a
+#: string fits in at its own cell width is used. Entries in one ladder share
+#: a pixel height, so a fallback never shifts where the line sits vertically.
+_LABEL_FONTS: List[Tuple[str, int]] = [("5x7.bdf", 7), ("4x6.bdf", 6)]
+_CODE_FONTS: List[Tuple[str, int]] = [("8x13B.bdf", 13), ("7x13B.bdf", 13), ("6x13B.bdf", 13)]
+_DOMAIN_FONTS: List[Tuple[str, int]] = [("4x6.bdf", 6)]
 
 
 class RemoteLinkPlugin(BasePlugin):
     def __init__(self, plugin_id: str, config: Dict[str, Any],
                  display_manager, cache_manager, plugin_manager):
         super().__init__(plugin_id, config, display_manager, cache_manager, plugin_manager)
-        self._label_font_path = self._font_path("DejaVuSans-Bold.ttf")
-        self._code_font_path = self._font_path("DejaVuSansMono-Bold.ttf")
-
         self._qr_cache_key: Optional[Tuple[str, int, int, Tuple[int, int, int]]] = None
         self._qr_image: Optional[Image.Image] = None
 
-    def _font_path(self, name: str) -> Optional[str]:
-        path = _FONT_DIR / name
-        return str(path) if path.exists() else None
+    def _measure(self, draw: ImageDraw.ImageDraw, face, text: str) -> int:
+        scratch = Image.new("RGB", (max(1, len(text) * 16), 24), (0, 0, 0))
+        scratch_draw = ImageDraw.Draw(scratch)
+        return draw_bdf_text(scratch_draw, text, 0, 0, face, (0, 0, 0), clip=scratch.size)
 
-    def _fit_text(self, draw: ImageDraw.ImageDraw, text: str, font_path: Optional[str],
-                   max_width: int, start_size: int, min_size: int) -> Tuple[ImageFont.FreeTypeFont, int]:
-        """Largest font size (within [min_size, start_size]) that fits text in max_width."""
-        if not font_path:
-            return ImageFont.load_default(), 0
-        for size in range(start_size, min_size - 1, -1):
-            font = ImageFont.truetype(font_path, size)
-            bbox = draw.textbbox((0, 0), text, font=font)
-            width = bbox[2] - bbox[0]
-            if width <= max_width or size == min_size:
-                return font, width
-        return ImageFont.truetype(font_path, min_size), max_width
+    def _fit_bdf(self, draw: ImageDraw.ImageDraw, text: str, ladder: List[Tuple[str, int]],
+                 max_width: int):
+        """The first (face, width) in ``ladder`` that fits ``text``, else the narrowest one."""
+        best = None
+        for filename, size in ladder:
+            path = resolve_asset_path(f"assets/fonts/{filename}")
+            try:
+                face, _ = load_bdf_face(path, size)
+            except Exception as e:
+                logger.debug("Could not load BDF font %s: %s", filename, e)
+                continue
+            width = self._measure(draw, face, text)
+            if width <= max_width:
+                return face, width
+            best = (face, width)
+        return best
 
     def _derive_code(self, public_url: str) -> str:
         configured = str(self.config.get("code", "") or "").strip()
@@ -93,11 +107,12 @@ class RemoteLinkPlugin(BasePlugin):
 
             if not public_url:
                 msg = "Remote link not set up yet"
-                font, _ = self._fit_text(draw, msg, self._label_font_path, width - 4, 6, 4)
-                bbox = draw.textbbox((0, 0), msg, font=font)
-                x = max(0, (width - (bbox[2] - bbox[0])) // 2)
-                y = max(0, (height - (bbox[3] - bbox[1])) // 2)
-                draw.text((x, y), msg, font=font, fill=(90, 90, 90))
+                fit = self._fit_bdf(draw, msg, _LABEL_FONTS, width - 4)
+                if fit:
+                    face, msg_w = fit
+                    x = max(0, (width - msg_w) // 2)
+                    y = max(0, (height - 7) // 2)
+                    draw_bdf_text(draw, msg, x, y, face, (90, 90, 90), clip=(width, height))
                 self.display_manager.image = img
                 self.display_manager.update_display()
                 return
@@ -126,17 +141,25 @@ class RemoteLinkPlugin(BasePlugin):
             text_max_w = max(10, width - text_x - 3)
 
             if label:
-                label_font, _ = self._fit_text(draw, label, self._label_font_path, text_max_w, 7, 5)
-                draw.text((text_x, 1), label, font=label_font, fill=accent)
+                fit = self._fit_bdf(draw, label, _LABEL_FONTS, text_max_w)
+                if fit:
+                    face, _ = fit
+                    draw_bdf_text(draw, label, text_x, 1, face, accent, clip=(width, height))
 
             if code:
-                code_font, _ = self._fit_text(draw, code, self._code_font_path, text_max_w, 13, 8)
-                draw.text((text_x, 10), code, font=code_font, fill=(255, 255, 255))
+                fit = self._fit_bdf(draw, code, _CODE_FONTS, text_max_w)
+                if fit:
+                    face, _ = fit
+                    draw_bdf_text(draw, code, text_x, 10, face, (255, 255, 255), clip=(width, height))
 
             domain = (urlparse(public_url).hostname or "").upper()
             if domain:
-                domain_font, _ = self._fit_text(draw, domain, self._label_font_path, text_max_w, 6, 4)
-                draw.text((text_x, height - 8), domain, font=domain_font, fill=tuple(int(c * 0.55) for c in accent))
+                fit = self._fit_bdf(draw, domain, _DOMAIN_FONTS, text_max_w)
+                if fit:
+                    face, domain_w = fit
+                    if domain_w <= text_max_w:
+                        draw_bdf_text(draw, domain, text_x, height - 7, face,
+                                      tuple(int(c * 0.55) for c in accent), clip=(width, height))
 
             # Thin pulsing accent border around the whole tile -- a quiet "this is live" cue,
             # kept off the QR itself so scanning contrast is never affected.
