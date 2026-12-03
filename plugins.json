@@ -1,7 +1,30 @@
 {
   "version": "1.0.0",
-  "last_updated": "2026-11-29",
+  "last_updated": "2026-12-03",
   "plugins": [
+    {
+      "id": "remote-link",
+      "name": "Remote Link",
+      "description": "Shows a QR code and short code for this display's own remote settings page, so anyone standing in front of it can scan it with a phone and open it -- no card to print, no address to type.",
+      "author": "ant456",
+      "category": "custom",
+      "tags": [
+        "custom",
+        "utility",
+        "qr"
+      ],
+      "repo": "https://github.com/ant456/ledmatrix-plugins",
+      "branch": "main",
+      "plugin_path": "remote-link",
+      "stars": 0,
+      "downloads": 0,
+      "last_updated": "2026-12-03",
+      "verified": true,
+      "screenshot": "",
+      "latest_version": "1.0.0",
+      "ledmatrix_min_version": "3.0.0",
+      "commit": "50f9969197e828b00de9cc936e06858f534e8a2e"
+    },
     {
       "id": "govee-lights",
       "name": "Govee Lights",
