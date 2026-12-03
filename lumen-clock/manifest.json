@@ -1,7 +1,7 @@
 {
   "id": "lumen-clock",
   "name": "Lumen Clock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A clock made to be looked at: large soft digits that roll over when they change, over five scenes that take turns. Aurora (northern lights), Tide (water that rises with the seconds), Neon (glowing tubes with a comet circling the panel each minute), Daylight (the real sky and the Moon's true phase for your location) and Orbit (a smooth analog dial beside the digital time). Weekday, date and the outdoor temperature from Home Assistant sit in a quiet column.",
   "author": "ant456",
   "entry_point": "manager.py",
@@ -15,12 +15,19 @@
   "config_schema": "config_schema.json",
   "versions": [
     {
+      "version": "1.1.0",
+      "released": "2026-12-02",
+      "ledmatrix_min_version": "2.0.0",
+      "notes": "Bundles the real Orbitron variable font (fonts/orbitron-variablefont_wght.ttf, OFL-licensed, from Google Fonts) that the plugin always expected to find but never shipped -- without it, the big clock digits silently fell back to Pillow's built-in bitmap font on any machine that didn't happen to already have Orbitron installed as a system font (which is effectively every machine, Linux or Windows)."
+    },
+    {
       "version": "1.0.0",
       "released": "2026-10-29",
-      "ledmatrix_min": "2.0.0",
+      "ledmatrix_min_version": "2.0.0",
       "notes": "First release: aurora, tide, neon, daylight and orbit scenes, rolling digits, optional outdoor temperature and location from Home Assistant, test_mode that runs time faster."
     }
   ],
+  "compatible_versions": [">=2.0.0"],
   "requires": {"python": ">=3.9", "display_size": {"min_width": 128, "min_height": 32}},
   "license": "GPL-3.0"
 }
