@@ -47,7 +47,8 @@
           },
           "logo": {
             "type": "string",
-            "description": "Logo image path (absolute, or relative to the LEDMatrix folder)"
+            "x-widget": "file-upload-single",
+            "description": "Logo image -- pick a file instead of typing a path"
           },
           "enabled": {
             "type": "boolean",
